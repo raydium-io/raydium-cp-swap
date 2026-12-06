@@ -469,14 +469,14 @@ fn main() -> Result<()> {
             let mut instructions = Vec::new();
             let create_user_token_0_instr = create_ata_token_account_instr(
                 &pool_config,
-                spl_token::id(),
+                pool_state.token_0_program,
                 &pool_state.token_0_mint,
                 &payer.pubkey(),
             )?;
             instructions.extend(create_user_token_0_instr);
             let create_user_token_1_instr = create_ata_token_account_instr(
                 &pool_config,
-                spl_token::id(),
+                pool_state.token_1_program,
                 &pool_state.token_1_mint,
                 &payer.pubkey(),
             )?;
@@ -489,13 +489,15 @@ fn main() -> Result<()> {
                 pool_state.lp_mint,
                 pool_state.token_0_vault,
                 pool_state.token_1_vault,
-                spl_associated_token_account::address::get_associated_token_address(
+                spl_associated_token_account::address::get_associated_token_address_with_program_id(
                     &payer.pubkey(),
                     &pool_state.token_0_mint,
+                    &pool_state.token_0_program,
                 ),
-                spl_associated_token_account::address::get_associated_token_address(
+                spl_associated_token_account::address::get_associated_token_address_with_program_id(
                     &payer.pubkey(),
                     &pool_state.token_1_mint,
+                    &pool_state.token_1_program,
                 ),
                 user_lp_token,
                 lp_token_amount,
@@ -577,9 +579,10 @@ fn main() -> Result<()> {
                     total_token_0_amount,
                     total_token_1_amount,
                     user_input_token,
-                    spl_associated_token_account::address::get_associated_token_address(
+                    spl_associated_token_account::address::get_associated_token_address_with_program_id(
                         &payer.pubkey(),
                         &pool_state.token_1_mint,
+                        &pool_state.token_1_program,
                     ),
                     pool_state.token_0_vault,
                     pool_state.token_1_vault,
@@ -595,9 +598,10 @@ fn main() -> Result<()> {
                     total_token_1_amount,
                     total_token_0_amount,
                     user_input_token,
-                    spl_associated_token_account::address::get_associated_token_address(
+                    spl_associated_token_account::address::get_associated_token_address_with_program_id(
                         &payer.pubkey(),
                         &pool_state.token_0_mint,
+                        &pool_state.token_0_program,
                     ),
                     pool_state.token_1_vault,
                     pool_state.token_0_vault,
@@ -639,7 +643,7 @@ fn main() -> Result<()> {
             let mut instructions = Vec::new();
             let create_user_output_token_instr = create_ata_token_account_instr(
                 &pool_config,
-                spl_token::id(),
+                output_token_program,
                 &output_token_mint,
                 &payer.pubkey(),
             )?;
@@ -735,9 +739,10 @@ fn main() -> Result<()> {
                     total_token_0_amount,
                     total_token_1_amount,
                     user_input_token,
-                    spl_associated_token_account::address::get_associated_token_address(
+                    spl_associated_token_account::address::get_associated_token_address_with_program_id(
                         &payer.pubkey(),
                         &pool_state.token_1_mint,
+                        &pool_state.token_1_program,
                     ),
                     pool_state.token_0_vault,
                     pool_state.token_1_vault,
@@ -753,9 +758,10 @@ fn main() -> Result<()> {
                     total_token_1_amount,
                     total_token_0_amount,
                     user_input_token,
-                    spl_associated_token_account::address::get_associated_token_address(
+                    spl_associated_token_account::address::get_associated_token_address_with_program_id(
                         &payer.pubkey(),
                         &pool_state.token_0_mint,
+                        &pool_state.token_0_program,
                     ),
                     pool_state.token_1_vault,
                     pool_state.token_0_vault,
@@ -799,7 +805,7 @@ fn main() -> Result<()> {
             let mut instructions = Vec::new();
             let create_user_output_token_instr = create_ata_token_account_instr(
                 &pool_config,
-                spl_token::id(),
+                output_token_program,
                 &output_token_mint,
                 &payer.pubkey(),
             )?;
