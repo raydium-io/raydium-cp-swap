@@ -2,6 +2,7 @@ import * as anchor from "@anchor-lang/core";
 import {
   Connection,
   Signer,
+  SYSVAR_CLOCK_PUBKEY,
   SystemProgram,
   Transaction,
   TransactionInstruction,
@@ -140,7 +141,7 @@ function isPoolNotOpenYet(e: unknown): boolean {
   );
 }
 
-/// Block until the chain clock has passed `openTime`.
+/// Block until the Clock sysvar reaches `openTime`.
 ///
 /// `initialize` forces `open_time = block_timestamp + 1`, and both swap instructions reject with
 /// `NotApproved` while `block_timestamp < open_time` - so a pool is untradeable for one second
@@ -153,8 +154,14 @@ export async function waitUntilPoolOpen(
   openTime: number
 ): Promise<void> {
   for (let i = 0; i < 20; i++) {
-    const chainTime = await connection.getBlockTime(await connection.getSlot());
-    if (chainTime !== null && chainTime >= openTime) return;
+    const clock = await connection.getAccountInfo(
+      SYSVAR_CLOCK_PUBKEY,
+      "processed"
+    );
+    if (clock === null) throw new Error("Clock sysvar missing");
+    // The first four 64-bit Clock fields precede unix_timestamp.
+    const chainTime = Number(clock.data.readBigInt64LE(32));
+    if (chainTime >= openTime) return;
     await sendAndConfirmTransaction(
       connection,
       new Transaction().add(

@@ -30,8 +30,8 @@ unexpected_cfgs = { level = "warn", check-cfg = [
 ] }
 
 [dependencies]
-anchor-lang = { version = "=1.0.2", features = ["init-if-needed", "event-cpi"] }
-anchor-spl = { version = "=1.0.2", features = ["memo", "metadata"] }
+anchor-lang = { version = "=1.2.2", features = ["init-if-needed", "event-cpi"] }
+anchor-spl = { version = "=1.2.2", features = ["memo", "metadata"] }
 
 uint = "0.10.0"
 solana-security-txt = "1.1.1"
