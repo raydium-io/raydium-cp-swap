@@ -71,6 +71,14 @@ pub mod protocol_fee_owner {
     pub const ID: Pubkey = pubkey!("ProCXqRcXJjoUd1RNoo28bSizAA6EEqt9wURZYPDc5u");
 }
 
+pub mod shared_creator_fee_owner {
+    use super::{pubkey, Pubkey};
+    #[cfg(feature = "devnet")]
+    pub const ID: Pubkey = pubkey!("DRay2aRSqmGVMkcvsQNU4iskM1ztX31EP7pyrtrntqBQ");
+    #[cfg(not(feature = "devnet"))]
+    pub const ID: Pubkey = pubkey!("RayRrPVNAg3hTPa1yfZiR49FqCpkmiLaP4yWsVBnoBZ");
+}
+
 pub const AUTH_SEED: &str = "vault_and_lp_mint_auth_seed";
 
 #[program]
@@ -121,7 +129,10 @@ pub mod raydium_cp_swap {
     /// * `fund_fee_rate`- The new fund fee rate of amm config, be set when `param` is 2
     /// * `new_owner`- The config's new owner, be set when `param` is 3
     /// * `new_fund_owner`- The config's new fund owner, be set when `param` is 4
-    /// * `param`- The value can be 0 | 1 | 2 | 3 | 4, otherwise will report a error
+    /// * `creator_fee_rate`- The new creator fee rate of amm config, be set when `param` is 7
+    /// * `creator_fee_share_rate`- The new share of the creator fee retained by the
+    ///   protocol, be set when `param` is 8
+    /// * `param`- The value can be 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8, otherwise will report a error
     ///
     pub fn update_amm_config(ctx: Context<UpdateAmmConfig>, param: u8, value: u64) -> Result<()> {
         instructions::update_amm_config(ctx, param, value)
@@ -213,6 +224,36 @@ pub mod raydium_cp_swap {
         instructions::close_permission_pda(ctx)
     }
 
+    /// Create a custom creator fee share account for a (creator, amm_config) pair.
+    /// While it exists it overrides `AmmConfig::creator_fee_share_rate` when the
+    /// creator fee of a pool created by `creator` on `amm_config` is collected.
+    /// Must be called by the admin or the creator fee share owner.
+    ///
+    /// # Arguments
+    ///
+    /// * `ctx`- The context of accounts
+    /// * `share_rate` - The share of the creator fee retained by the protocol,
+    ///   denominated in hundredths of a bip (10^-6)
+    ///
+    pub fn create_creator_fee_share(
+        ctx: Context<CreateCreatorFeeShare>,
+        share_rate: u64,
+    ) -> Result<()> {
+        instructions::create_creator_fee_share(ctx, share_rate)
+    }
+
+    /// Close a custom creator fee share account, the creator fee split falls back to the
+    /// rate configured on the amm config afterwards.
+    /// Must be called by the admin or the creator fee share owner.
+    ///
+    /// # Arguments
+    ///
+    /// * `ctx`- The context of accounts
+    ///
+    pub fn close_creator_fee_share(ctx: Context<CloseCreatorFeeShare>) -> Result<()> {
+        instructions::close_creator_fee_share(ctx)
+    }
+
     /// Creates a pool for the given token pair and the initial price
     ///
     /// # Arguments
@@ -222,13 +263,37 @@ pub mod raydium_cp_swap {
     /// * `init_amount_1` - the initial amount_1 to deposit
     /// * `open_time` - the timestamp allowed for swap
     ///
-    pub fn initialize(
-        ctx: Context<Initialize>,
+    pub fn initialize<'info>(
+        ctx: Context<'info, Initialize<'info>>,
         init_amount_0: u64,
         init_amount_1: u64,
         open_time: u64,
     ) -> Result<()> {
         instructions::initialize(ctx, init_amount_0, init_amount_1, open_time)
+    }
+
+    /// Creates a pool for the given token pair with creator fee settings chosen by the creator.
+    ///
+    /// Same flow as `initialize` (and the same accounts minus the unused `rent` sysvar);
+    /// with `creator_fee_on` set, swaps charge `amm_config.creator_fee_rate` to the pool
+    /// creator on the selected side.
+    ///
+    /// # Arguments
+    ///
+    /// * `ctx`- The context of accounts
+    /// * `init_amount_0` - the initial amount_0 to deposit
+    /// * `init_amount_1` - the initial amount_1 to deposit
+    /// * `open_time` - the timestamp allowed for swap
+    /// * `creator_fee_on` - `None` disables the creator fee; otherwise the creator fee model, 0：both token0 and token1 (depends on the input), 1: only token0, 2: only token1
+    ///
+    pub fn initialize_v2<'info>(
+        ctx: Context<'info, InitializeV2<'info>>,
+        init_amount_0: u64,
+        init_amount_1: u64,
+        open_time: u64,
+        creator_fee_on: Option<CreatorFeeOn>,
+    ) -> Result<()> {
+        instructions::initialize_v2(ctx, init_amount_0, init_amount_1, open_time, creator_fee_on)
     }
 
     /// Create a pool with permission
@@ -241,8 +306,8 @@ pub mod raydium_cp_swap {
     /// * `open_time` - the timestamp allowed for swap
     /// * `creator_fee_on` - creator fee model, 0：both token0 and token1 (depends on the input), 1: only token0, 2: only token1
     ///
-    pub fn initialize_with_permission(
-        ctx: Context<InitializeWithPermission>,
+    pub fn initialize_with_permission<'info>(
+        ctx: Context<'info, InitializeWithPermission<'info>>,
         init_amount_0: u64,
         init_amount_1: u64,
         open_time: u64,

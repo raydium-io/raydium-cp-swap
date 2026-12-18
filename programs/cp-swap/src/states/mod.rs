@@ -21,3 +21,6 @@ pub use collection::*;
 
 pub mod pool_members;
 pub use pool_members::*;
+
+pub mod creator_fee_share;
+pub use creator_fee_share::*;
