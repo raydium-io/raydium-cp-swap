@@ -84,6 +84,10 @@ fn read_keypair_file(s: &str) -> Result<Keypair> {
 
 #[derive(Debug, Parser)]
 pub struct Opts {
+    /// Maximum RPC rebroadcasts of the same transaction. Omit for the node default.
+    #[arg(long, global = true)]
+    pub max_retries: Option<usize>,
+
     #[clap(subcommand)]
     pub command: RaydiumCpCommands,
 }
@@ -159,6 +163,7 @@ fn initialize_pool(
     open_time: u64,
     random_pool: bool,
     v2_args: Option<InitializeV2Args>,
+    max_retries: Option<usize>,
 ) -> Result<()> {
     let (mint0, mint1, init_amount_0, init_amount_1) = if mint0 > mint1 {
         (mint1, mint0, init_amount_1, init_amount_0)
@@ -213,12 +218,13 @@ fn initialize_pool(
         &signers,
         recent_hash,
     );
-    let signature = send_txn(&rpc_client, &txn, true)?;
+    let signature = send_txn(rpc_client, &txn, max_retries)?;
     println!("{}", signature);
     Ok(())
 }
 
 fn main() -> Result<()> {
+    let opts = Opts::parse();
     let client_config = "client_config.ini";
     let pool_config = load_cfg(&client_config.to_string()).unwrap();
     // cluster params.
@@ -233,7 +239,6 @@ fn main() -> Result<()> {
     let anchor_client = Client::new(url, Rc::new(wallet));
     let program = anchor_client.program(pool_config.raydium_cp_program)?;
 
-    let opts = Opts::parse();
     match opts.command {
         RaydiumCpCommands::InitializePool {
             mint0,
@@ -254,6 +259,7 @@ fn main() -> Result<()> {
                 open_time,
                 random_pool,
                 None,
+                opts.max_retries,
             )?;
         }
         RaydiumCpCommands::InitializePoolV2 {
@@ -288,6 +294,7 @@ fn main() -> Result<()> {
                 open_time,
                 random_pool,
                 Some(InitializeV2Args { creator_fee_on }),
+                opts.max_retries,
             )?;
         }
         RaydiumCpCommands::Deposit {
@@ -394,7 +401,7 @@ fn main() -> Result<()> {
                 &signers,
                 recent_hash,
             );
-            let signature = send_txn(&rpc_client, &txn, true)?;
+            let signature = send_txn(&rpc_client, &txn, opts.max_retries)?;
             println!("{}", signature);
         }
         RaydiumCpCommands::Withdraw {
@@ -511,7 +518,7 @@ fn main() -> Result<()> {
                 &signers,
                 recent_hash,
             );
-            let signature = send_txn(&rpc_client, &txn, true)?;
+            let signature = send_txn(&rpc_client, &txn, opts.max_retries)?;
             println!("{}", signature);
         }
         RaydiumCpCommands::SwapBaseIn {
@@ -669,7 +676,7 @@ fn main() -> Result<()> {
                 &signers,
                 recent_hash,
             );
-            let signature = send_txn(&rpc_client, &txn, true)?;
+            let signature = send_txn(&rpc_client, &txn, opts.max_retries)?;
             println!("{}", signature);
         }
         RaydiumCpCommands::SwapBaseOut {
@@ -829,7 +836,7 @@ fn main() -> Result<()> {
                 &signers,
                 recent_hash,
             );
-            let signature = send_txn(&rpc_client, &txn, true)?;
+            let signature = send_txn(&rpc_client, &txn, opts.max_retries)?;
             println!("{}", signature);
         }
         RaydiumCpCommands::DecodeInstruction { instr_hex_data } => {
