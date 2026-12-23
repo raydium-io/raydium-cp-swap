@@ -430,7 +430,8 @@ fn main() -> Result<()> {
                 u128::from(pool_state.lp_supply),
                 u128::from(total_token_0_amount),
                 u128::from(total_token_1_amount),
-                raydium_cp_swap::curve::RoundDirection::Ceiling,
+                // the program pays out withdrawals rounded down
+                raydium_cp_swap::curve::RoundDirection::Floor,
             )
             .ok_or(raydium_cp_swap::error::ErrorCode::ZeroTradingTokens)
             .unwrap();
