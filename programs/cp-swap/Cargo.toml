@@ -1,6 +1,6 @@
 [package]
 name = "raydium-cp-swap"
-version = "0.2.0"
+version = "1.0.0"
 description = "Raydium constant product AMM, supports Token2022 and without Openbook"
 edition = "2021"
 publish = false
