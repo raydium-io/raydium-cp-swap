@@ -272,9 +272,25 @@ pub(crate) fn initialize_pool(
         support_mint_associated_is_initialized(accounts.remaining_accounts, accounts.token_0_mint)?;
     let mint1_associated_is_initialized =
         support_mint_associated_is_initialized(accounts.remaining_accounts, accounts.token_1_mint)?;
-    if !(is_supported_mint(accounts.token_0_mint, mint0_associated_is_initialized).unwrap()
-        && is_supported_mint(accounts.token_1_mint, mint1_associated_is_initialized).unwrap())
-    {
+    // an active transfer hook is allowed only when its program is enshrined by the admin (create_support_hook_program);
+    // the PDA rides in remaining_accounts next to the support-mint ones
+    let mint0_hook_enshrined = match required_hook_program(accounts.token_0_mint)? {
+        Some(program) => support_hook_program_is_initialized(accounts.remaining_accounts, &program)?,
+        None => false,
+    };
+    let mint1_hook_enshrined = match required_hook_program(accounts.token_1_mint)? {
+        Some(program) => support_hook_program_is_initialized(accounts.remaining_accounts, &program)?,
+        None => false,
+    };
+    if !(is_supported_mint(
+        accounts.token_0_mint,
+        mint0_associated_is_initialized,
+        mint0_hook_enshrined,
+    )? && is_supported_mint(
+        accounts.token_1_mint,
+        mint1_associated_is_initialized,
+        mint1_hook_enshrined,
+    )?) {
         return err!(ErrorCode::NotSupportMint);
     }
 
@@ -337,6 +353,7 @@ pub(crate) fn initialize_pool(
         accounts.token_0_program.to_account_info(),
         init_amount_0,
         accounts.token_0_mint.decimals,
+        accounts.remaining_accounts,
     )?;
 
     transfer_from_user_to_pool_vault(
@@ -347,6 +364,7 @@ pub(crate) fn initialize_pool(
         accounts.token_1_program.to_account_info(),
         init_amount_1,
         accounts.token_1_mint.decimals,
+        accounts.remaining_accounts,
     )?;
 
     let token_0_vault =
